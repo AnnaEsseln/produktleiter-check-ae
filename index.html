@@ -219,8 +219,8 @@ textarea{min-height:110px;resize:vertical}
     <div class="field">
       <div class="field-head"><span class="num">1</span><label>Für wen sind die Produkte?</label></div>
       <div class="seg" role="group" aria-label="Richtung">
-        <button data-dir="B2C" class="on" type="button" aria-pressed="true">Brautpaare (B2C)</button>
-        <button data-dir="B2B" type="button" aria-pressed="false">Fotografen (B2B)</button>
+        <button data-dir="B2C" class="on" type="button" aria-pressed="true">B2C</button>
+        <button data-dir="B2B" type="button" aria-pressed="false">B2B</button>
       </div>
     </div>
 
@@ -280,10 +280,10 @@ Hochzeit nach Plan — 497 €"></textarea>
 <script>
 /*LOGIC_START*/
 const BANDS = {
-  B2C: { label:'Endkunden (B2C)',
+  B2C: { label:'B2C',
     bump:[9,24], mini:[27,47], upsell:[59,149], haupt:[197,997],
     sug:{ bump:19, mini:27, upsell:79, haupt:397 } },
-  B2B: { label:'Unternehmer und Selbstständige (B2B)',
+  B2B: { label:'B2B',
     bump:[19,39], mini:[27,47], upsell:[79,149], haupt:[350,2000],
     sug:{ bump:19, mini:27, upsell:79, haupt:350 } }
 };
@@ -855,9 +855,10 @@ $('go').addEventListener('click', async () => {
   $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Die Treppe wird aus deiner Expertise erstellt …</p>';
   $('chipText').textContent = 'Richtung: ' + dirs.map(t => BANDS[t].label).join(' + ');
   let usedFallback = false;
+  const hinweise = [];
   for (const { t, r } of results){
     const ai = await aiSuggest(inp, t, r);
-    if (ai) applyAi(r, ai, t); else usedFallback = true;
+    if (ai) { applyAi(r, ai, t); if (ai.hinweis) hinweise.push(ai.hinweis); } else usedFallback = true;
   }
   if (usedFallback){
     // Keine Standard-Treppen anzeigen: sie passen nicht zu einer individuellen Expertise.
@@ -866,12 +867,12 @@ $('go').addEventListener('click', async () => {
     $('err').textContent = 'Die individuelle Treppe konnte nicht erstellt werden. Grund: ' + (aiReason || 'unbekannt');
     return;
   }
-  $('out').innerHTML = '';
+  $('out').innerHTML = hinweise.map(x => '<div class="notice warn" style="margin:0 0 20px"><span>' + esc(x) + '</span></div>').join('');
   lastText = '';
   results.forEach(({ t, r }) => {
     const box = document.createElement('section');
     $('out').appendChild(box);
-    render(r, box, dirs.length > 1 ? (t === 'B2C' ? 'Für Brautpaare (B2C)' : 'Für Fotografen (B2B)') : '');
+    render(r, box, dirs.length > 1 ? (t === 'B2C' ? 'B2C' : 'B2B') : '');
   });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });

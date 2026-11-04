@@ -5,7 +5,7 @@ const RULES = [
   'Du baust eine Produkttreppe für eine Fotografin oder Coachin. Die Treppe entsteht ausschließlich aus der Expertise, die sie beschreibt. Es gibt kein festes Schema. Jede Expertise bekommt eigene Ideen, keine Vorlagen und keine Wiederholung von Formulierungen aus anderen Treppen.',
   'Stufen: 1 Freebie (0 Euro) löst ein kleines Mini-Problem, das aus der Expertise folgt. 2 Mini-Produkt (27 Euro) ist die erste Methode oder ein Ablauf, der dieses Problem Schritt für Schritt löst. 3 Bump (19 Euro) ist immer eine Ergänzung, die das Mini-Produkt schneller oder einfacher macht, zum Beispiel Vorlagen oder Textbausteine. 4 Upsell (79 Euro) ist ein Tool oder ein Kurs, nie eine Coaching-Session. 5 Hauptprodukt: bei Fotografen (B2B) ein Online-Kurs, bei Brautpaaren oder Endkunden (B2C) die eigene Dienstleistung der Fotografin.',
   'Jede Stufe löst das Problem der nächsten Stufe. Alle Stufen führen zum Hauptprodukt. Die Kette muss logisch aufeinander aufbauen.',
-  'Bei B2C (Endkunden) dürfen keine Produkte angeboten werden, die zu nah am Hauptprodukt liegen, also Shooting-Begleitung, Posing-Anleitung für das Shooting oder Outfit-Beratung. Eigene Dienstleistungen wie Kleiderschrank-Service sind keine Produkte.',
+  'Nur wenn Nische, Zielgruppe oder Expertise etwas mit Fotografie oder Shootings zu tun hat, dürfen bei B2C keine Produkte angeboten werden, die zu nah an der eigenen Dienstleistung liegen (Shooting-Begleitung, Posing-Anleitung für das Shooting, Outfit-Beratung). Ohne Fotobezug gilt diese Einschränkung nicht. Eigene Dienstleistungen wie Kleiderschrank-Service sind keine Produkte.',
   'Ein Guide ist kein Produkt. Das Wort Guide wird nicht verwendet.',
   'Verwende keine Wörter: hustlen, rumschreien, Chatflow, Chatbot, Geschäft, Berufsfotografen. Schreibe keine Gendersternchen und keine Doppelpunkt-Formen. Verwende keinen Gedankenstrich als Trennzeichen. Sprich in der du-Form.',
   'Jede Idee ist konkret und nennt, was das Produkt ist, was es kann und welches Ziel es hat. Der Satz "what" erklärt das Produkt in einem Satz. Der Satz "can" erklärt den Nutzen in einem Satz. Keine Pflichtfelder fehlen.',
@@ -78,5 +78,8 @@ module.exports = async function handler(req, res){
   try { out = JSON.parse(text.slice(start, end + 1)); }
   catch (e) { send(res, 502, { error: 'bad_json', detail: String(e.message).slice(0, 200) + ' | Ende: ' + text.slice(-200) }); return; }
 
+  if (t === 'B2C' && /m(ü|ue)tter|mama|mutter/i.test(String(b.aud || ''))) {
+    out.hinweis = 'Mütter sind eine sehr breite und umkämpfte Zielgruppe. Je genauer du sie beschreibst, zum Beispiel nach dem Alter der Kinder oder der Lebenssituation, desto leichter verkaufst du.';
+  }
   send(res, 200, out);
 };
