@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
+<meta name="color-scheme" content="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Produktleiter-Check</title>
@@ -9,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#ebe7e2; --surface:#ffffff; --ink:#000000; --ink-soft:#2a2420; --muted:#6e645c;
+  --bg:#F8F7F3; --surface:#ffffff; --ink:#000000; --ink-soft:#2a2420; --muted:#6e645c;
   --brand:#a26a25; --brand-soft:#f3ebe0; --line:#cfc5bd; --line-soft:#e2dbd4;
   --ok:#4d6b4a; --ok-bg:#eaf0e6; --warn:#8a4b0e; --warn-bg:#f8eddc; --info:#3b5a72; --info-bg:#e8eff5;
   --dark:#1d1814; --dark-ink:#ebe7e2; --dark-muted:#a89d93;
@@ -18,26 +19,8 @@
   --mono:ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(40,28,18,.06);
   --radius:18px;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#15110e; --surface:#211b17; --ink:#f5f0ea; --ink-soft:#e6ded6; --muted:#a79c92;
-    --brand:#d89a4f; --brand-soft:#32271d; --line:#4a3f36; --line-soft:#352d26;
-    --ok:#9cc49a; --ok-bg:#1f2c1f; --warn:#f0c27a; --warn-bg:#382b19; --info:#9cc3e0; --info-bg:#1d2a35;
-    --dark:#0d0a08; --dark-ink:#efe9e2; --dark-muted:#8f8478;
-    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#15110e; --surface:#211b17; --ink:#f5f0ea; --ink-soft:#e6ded6; --muted:#a79c92;
-  --brand:#d89a4f; --brand-soft:#32271d; --line:#4a3f36; --line-soft:#352d26;
-  --ok:#9cc49a; --ok-bg:#1f2c1f; --warn:#f0c27a; --warn-bg:#382b19; --info:#9cc3e0; --info-bg:#1d2a35;
-  --dark:#0d0a08; --dark-ink:#efe9e2; --dark-muted:#8f8478;
-  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
-  color-scheme: dark;
-}
-
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
