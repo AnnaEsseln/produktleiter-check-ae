@@ -187,7 +187,7 @@ textarea{min-height:110px;resize:vertical}
 <div class="wrap">
   <p class="kicker">Produktleiter-Check</p>
   <h1>Deine Produktleiter, Schritt für Schritt erklärt</h1>
-  <p class="lede">Vom kostenlosen Freebie bis zum Hauptprodukt. Du bekommst eine Einschätzung jeder Stufe, Ideen und die Prüfung, ob die Kette logisch aufeinander aufbaut. Du bekommst eine Einschätzung jeder Stufe, Ideen und die Prüfung, ob die Kette logisch aufeinander aufbaut.</p>
+  <p class="lede">Vom kostenlosen Freebie bis zum Hauptprodukt. Du bekommst eine Einschätzung jeder Stufe, Ideen und die Prüfung, ob die Kette logisch aufeinander aufbaut.</p>
   <hr class="rule">
 
   <div id="form" class="card">
@@ -467,7 +467,7 @@ function nameRole(name){
 
 function freebieValue(name){
   const t = name.toLowerCase();
-  if (/quiz|diagnose|test|rechner|analyse/.test(t)) return { level:'hoch', why:'Interaktiv: Menschen bekommen ein persönliches Ergebnis und sind eher bereit, den nächsten Schritt zu gehen.' };
+  if (/quiz|diagnose|test|check(?!liste)|rechner|analyse/.test(t)) return { level:'hoch', why:'Interaktiv: Menschen bekommen ein persönliches Ergebnis und sind eher bereit, den nächsten Schritt zu gehen.' };
   if (/challenge|video|training|serie|workshop/.test(t)) return { level:'hoch', why:'Bringt schnell ein Erfolgserlebnis, wenn es kurz ist (etwa 5 Tage oder eine Stunde).' };
   if (/checkliste|pdf|guide|vorlage/.test(t)) return { level:'mittel', why:'Nützlich, aber statisch. Der Wert steigt, wenn die Checkliste konkret zum Mini-Produkt führt.' };
   return { level:'niedrig', why:'Der Typ ist unklar. Ein Freebie braucht ein konkretes Ergebnis in wenigen Minuten.' };
@@ -629,7 +629,9 @@ function analyze(inp){
   const expL = exp.toLowerCase();
   const nWords = niche.toLowerCase().split(/[^a-zäöüß]+/).filter(w => w.length >= 4 && !STOP.includes(w));
   const overlap = nWords.filter(w => expL.includes(w.slice(0, 5)));
-  if (!overlap.length) {
+  // Nur warnen, wenn die Expertise kurz ist. Eine ausführliche Beschreibung des Alltags zeigt die Erfahrung, auch ohne das Wort aus der Nische.
+  const expWords = expL.split(/\s+/).filter(Boolean).length;
+  if (!overlap.length && expWords < 25) {
     warn.push({ level:'warn', title:'Expertise passt nicht erkennbar zur Nische', text:'Deine Expertise nennt kein Wort aus deiner Nische. Das schadet der Glaubwürdigkeit. Ergänze konkrete Erfahrung in diesem Bereich.' });
   }
   log.push('R10 Expertise-Abgleich: Nische-Wörter ' + (nWords.join(', ') || '(keine)') + ', gemeinsam mit der Expertise: ' + (overlap.join(', ') || 'keine') + '.');
@@ -822,6 +824,11 @@ function applyAi(r, ai, t){
     r.suggestions[k] = { name: x.name.trim(), alts: [], price: price[k], status: '', what: x.what.trim(), can: x.can.trim(), goal: '', tool: (x.tool && x.tool.trim()) ? x.tool.trim() : null };
   });
   r.ladderText = ai.texts;
+  // Die KI hat jetzt alle Stufen geliefert: Hinweise aus der lokalen Fotografie-Logik, die von fehlenden Vorschlägen ausgingen, passen nicht mehr.
+  r.warn = r.warn.filter(w => w.title !== 'Noch keine Produkte für Endkunden');
+  if (!r.roles.freebie.length) {
+    r.freebieValue = freebieValue(r.suggestions.freebie.name + ' ' + (r.suggestions.freebie.tool || ''));
+  }
 }
 
 $('go').addEventListener('click', async () => {
