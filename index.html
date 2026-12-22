@@ -224,6 +224,13 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
 .ladder::before{background:#9b2431;opacity:.35}
 .checks .mark.ok{background:#eaf0e6;color:#4d6b4a}
 .item.is-suggest{background:#fff;border-color:#cfc6bf}
+.pick-card{cursor:pointer}
+.pick-card.is-sel{border-color:#9b2431;box-shadow:0 0 0 2px rgba(155,36,49,.25)}
+.reason{margin-top:14px;padding-top:14px;border-top:1px solid #e4ddd8;cursor:auto}
+.reason-label{display:block;font-family:var(--sans);font-size:15px;font-weight:600;color:#2a0a10;margin-bottom:8px}
+.reason textarea{width:100%}
+.cta-small{appearance:none;border:0;border-radius:12px;padding:12px 22px;background:#bfb5ac;color:#2a0a10;font:inherit;font-weight:600;cursor:pointer}
+.cta-small:hover{background:#ada398}
 </style>
 </head>
 <body>
@@ -474,7 +481,8 @@ function inferType(aud){
 }
 
 function parseLine(line){
-  const t = line.trim();
+  // Zusätze wie "netto" oder "brutto" hinter dem Preis stören die Preiserkennung nicht.
+  const t = line.trim().replace(/\s*(netto|brutto|inkl\.?\s*mwst\.?)\s*$/i, '');
   if (!t) return null;
   const m = t.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(€|eur|euro)?\s*$/i);
   if (!m || (!m[3] && !/[—–\-|:]\s*\d/.test(t))) return { name: t, price: null };
@@ -820,19 +828,28 @@ function render(r, container, heading){
 }
 
 // KI-Teil: Die Anfrage geht an /api/analyze (Vercel-Funktion). Der API-Key und die Regeln liegen dort, nicht im Browser.
+function validOption(x){
+  return !!(x && x.mini && typeof x.mini.name === 'string' && x.mini.name.trim());
+}
+function validStep2(o){
+  return !!(o && o.bump && typeof o.bump.name === 'string' && o.bump.name.trim()
+    && o.upsell && typeof o.upsell.name === 'string' && o.upsell.name.trim());
+}
 function validAi(o){
-  if (!o || typeof o !== 'object') return false;
-  return ['mini','bump','upsell'].every(k => o[k] && typeof o[k].name === 'string' && o[k].name.trim() && typeof o[k].what === 'string' && typeof o[k].can === 'string') && (!o.freebie || typeof o.freebie.name === 'string') && o.texts && typeof o.texts === 'object';
+  if (!o || !Array.isArray(o.options)) return false;
+  o.options = o.options.filter(validOption).slice(0, 3);
+  return o.options.length > 0;
 }
 
 let aiReason = '';
-async function aiSuggest(inp, t){
+async function aiSuggest(inp, t, extra){
   aiReason = '';
   try {
+    const body = Object.assign({ type: t, niche: inp.niche, aud: inp.aud, exp: inp.exp, challenges: inp.challenges, hasProducts: inp.hasProducts, products: inp.products }, extra || {});
     const res = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ type: t, niche: inp.niche, aud: inp.aud, exp: inp.exp, hasProducts: inp.hasProducts, products: inp.products })
+      body: JSON.stringify(body)
     });
     let out = null;
     try { out = await res.json(); } catch (e) { out = null; }
@@ -840,7 +857,6 @@ async function aiSuggest(inp, t){
       aiReason = 'Fehler ' + res.status + (out && out.error ? ' (' + out.error + ')' : '') + '.';
       return null;
     }
-    if (!validAi(out)) { aiReason = 'Die Antwort war unvollständig.'; return null; }
     return out;
   } catch (e) {
     aiReason = 'Keine Verbindung zum Server.';
@@ -854,6 +870,8 @@ function applyAi(r, ai, t){
   const roles = ['freebie','mini','bump','upsell'];
   roles.forEach(k => {
     const x = ai[k];
+    // Hat der Nutzer für diese Stufe schon ein eigenes Produkt, bleibt es stehen und bekommt keinen KI-Vorschlag daneben.
+    if (r.roles[k] && r.roles[k].length) return;
     if (!x || !x.name || !x.name.trim()) return;
     r.suggestions[k] = { name: x.name.trim(), alts: [], price: price[k], status: '', what: x.what.trim(), can: x.can.trim(), goal: '', tool: (x.tool && x.tool.trim()) ? x.tool.trim() : null };
   });
@@ -872,38 +890,82 @@ document.querySelectorAll('#steps button').forEach(b => b.addEventListener('clic
   setStep(n);
 }));
 
+let picked = null;
+
+function renderOptions(){
+  const opts = picked.options;
+  $('out').innerHTML = '<h2 class="dir-title">Wähle ein Mini-Produkt</h2>' +
+    '<p class="section-sub">Tipp auf das Mini-Produkt, das dich am meisten überzeugt. Danach erzählst du kurz, warum, und Bump und Upsell werden dazu passend erstellt.</p>' +
+    opts.map((o, i) => {
+      const open = picked.sel === i;
+      return '<article class="item is-opt pick-card' + (open ? ' is-sel' : '') + '" data-i="' + i + '">' +
+        (o.challenge ? '<p class="why">Herausforderung: ' + esc(o.challenge) + '</p>' : '') +
+        '<div class="item-head"><h3>' + esc(o.mini.name) + '</h3></div>' +
+        '<p class="buywhy">' + esc(o.mini.what || '') + '</p>' +
+        (o.mini.can ? '<p class="buywhy">' + esc(o.mini.can) + '</p>' : '') +
+        (open ? '<div class="reason"><label class="reason-label" for="reason">Warum hast du dich für dieses Mini-Produkt entschieden? <span class="opt">optional</span></label>' +
+          '<textarea id="reason" rows="3" placeholder="Ein, zwei Sätze reichen.">' + esc(picked.reason || '') + '</textarea>' +
+          '<p><button class="cta-small" type="button" id="next">Weiter</button></p></div>' : '') +
+        '</article>';
+    }).join('');
+  $('out').querySelectorAll('.pick-card').forEach(card => card.addEventListener('click', e => {
+    if (e.target.closest('.reason')) return;
+    picked.sel = Number(card.dataset.i);
+    renderOptions();
+  }));
+  const reason = $('reason');
+  if (reason) reason.addEventListener('input', () => { picked.reason = reason.value; });
+  const next = $('next');
+  if (next) next.addEventListener('click', goNext);
+  lastText = '';
+  setStep(2);
+}
+
+async function goNext(){
+  const o = picked.options[picked.sel];
+  $('err').textContent = '';
+  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Bump und Upsell werden zu deinem Mini-Produkt erstellt …</p>';
+  const ai2 = await aiSuggest(picked.inp, picked.t, { mini: o.mini, reason: picked.reason || '' });
+  if (!ai2 || !validStep2(ai2)) {
+    renderOptions();
+    $('err').textContent = 'Bump und Upsell konnten gerade nicht erstellt werden. ' + (aiReason || '') + ' Bitte versuch es noch einmal.';
+    return;
+  }
+  const r = analyze(Object.assign({}, picked.inp, { type: picked.t }));
+  if (r.error) { $('err').textContent = r.error; return; }
+  applyAi(r, Object.assign({}, ai2, { mini: o.mini }), picked.t);
+  $('out').innerHTML = '<p><button class="ghost" type="button" id="back">Anderes Mini-Produkt wählen</button></p>';
+  $('back').addEventListener('click', () => { picked.sel = null; renderOptions(); });
+  const box = document.createElement('section');
+  $('out').appendChild(box);
+  lastText = '';
+  render(r, box, '');
+  setStep(2);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 $('go').addEventListener('click', async () => {
   $('err').textContent = '';
   const inp = {
     niche: $('expertise').value.slice(0, 80), aud: $('challenges').value.trim() || (direction === 'B2B' ? 'Dienstleister und Experten' : 'Endkunden'), exp: $('expertise').value,
-    hasProducts: mode === 'yes', products: $('products').value
+    challenges: $('challenges').value.trim(), hasProducts: mode === 'yes', products: $('products').value
   };
-  const dirs = [direction];
-  const results = dirs.map(t => ({ t, r: analyze(Object.assign({}, inp, { type: t })) }));
-  if (results[0].r.error){ $('err').textContent = results[0].r.error; return; }
+  const t = direction;
+  const check = analyze(Object.assign({}, inp, { type: t }));
+  if (check.error) { $('err').textContent = check.error; return; }
   $('form').classList.add('hidden');
   $('result').classList.remove('hidden');
-  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Die Treppe wird aus deiner Expertise erstellt …</p>';
-  $('chipText').textContent = 'Richtung: ' + dirs.map(t => BANDS[t].label).join(' + ');
-  let usedFallback = false;
-  for (const { t, r } of results){
-    const ai = await aiSuggest(inp, t);
-    if (ai) applyAi(r, ai, t); else usedFallback = true;
-  }
-  if (usedFallback){
+  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Die Treppen werden aus deiner Expertise erstellt …</p>';
+  $('chipText').textContent = 'Richtung: ' + BANDS[t].label;
+  const ai = await aiSuggest(inp, t);
+  if (!ai || !validAi(ai)) {
     $('result').classList.add('hidden');
     $('form').classList.remove('hidden');
     $('err').textContent = 'Die individuelle Treppe konnte gerade nicht erstellt werden. ' + (aiReason || '') + ' Bitte versuch es gleich noch einmal.';
     return;
   }
-  $('out').innerHTML = '';
-  lastText = '';
-  results.forEach(({ t, r }) => {
-    const box = document.createElement('section');
-    $('out').appendChild(box);
-    render(r, box, dirs.length > 1 ? (t === 'B2C' ? 'Für Endkunden (B2C)' : 'Für Dienstleister und Experten (B2B)') : '');
-  });
-  setStep(2);
+  picked = { inp, t, options: ai.options, sel: null, reason: '' };
+  renderOptions();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 

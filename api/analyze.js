@@ -1,18 +1,35 @@
 // Vercel-Funktion: haelt die Regeln geheim und fragt Claude mit dem Key aus ANTHROPIC_API_KEY.
+// Schritt 1 (ohne "mini"): drei Mini-Produkt-Vorschläge, je zu einer Herausforderung.
+// Schritt 2 (mit "mini" und "reason"): Bump und Upsell passend zum gewählten Mini-Produkt.
 
-const RULES = [
-  'Du baust eine Produkttreppe für eine Fotografin oder Coachin. Die Treppe entsteht ausschließlich aus der Expertise, die sie beschreibt. Es gibt kein festes Schema. Jede Expertise bekommt eigene Ideen, keine Vorlagen und keine Wiederholung von Formulierungen aus anderen Treppen.',
-  'Stufen: 1 Freebie (0 Euro, optional, nur wenn es zur Expertise passt) löst ein kleines Mini-Problem, das aus der Expertise folgt. 2 Mini-Produkt (27 Euro) ist die erste Methode oder ein Ablauf, der dieses Problem Schritt für Schritt löst. 3 Bump (19 Euro) ist immer eine Ergänzung, die das Mini-Produkt schneller oder einfacher macht, zum Beispiel Vorlagen oder Textbausteine. 4 Upsell (79 Euro) ist das große Produkt der Treppe, ein Tool oder ein Kurs, nie eine Coaching-Session.',
-  'Jede Stufe löst das Problem der nächsten Stufe. Alle Stufen führen zum Upsell. Die Kette muss logisch aufeinander aufbauen.',
-  'Bei B2C (Endkunden) dürfen keine Produkte angeboten werden, die zu nah am Hauptprodukt liegen, also Shooting-Begleitung, Posing-Anleitung für das Shooting oder Outfit-Beratung. Eigene Dienstleistungen wie Kleiderschrank-Service sind keine Produkte.',
+const COMMON = [
+  'Du baust Produkttreppen für Expertinnen, die Dienstleistungen anbieten (Fotografie, Coaching, Training und andere). Die Treppe entsteht ausschließlich aus der Expertise und den Herausforderungen, die die Expertin beschreibt. Es gibt kein festes Schema. Jede Eingabe bekommt eigene Ideen, keine Vorlagen und keine Wiederholung von Formulierungen aus anderen Treppen.',
+  'Schreibe konkret und in verständlichem Deutsch. Keine Metaphern, keine Floskeln wie "eine ganze Treppe", "ein funktionierendes System" oder "Strecke". Jeder Satz nennt, was die Kundin bekommt oder erreicht. Verwende keine Wörter: hustlen, rumschreien, Chatflow, Chatbot, Geschäft, Berufsfotografen. Schreibe keine Gendersternchen und keine Doppelpunkt-Formen. Verwende keinen Gedankenstrich als Trennzeichen. Sprich in der du-Form.',
   'Ein Guide ist kein Produkt. Das Wort Guide wird nicht verwendet.',
-  'Verwende keine Wörter: hustlen, rumschreien, Chatflow, Chatbot, Geschäft, Berufsfotografen. Schreibe keine Gendersternchen und keine Doppelpunkt-Formen. Verwende keinen Gedankenstrich als Trennzeichen. Sprich in der du-Form.',
-  'Jede Idee ist konkret und nennt, was das Produkt ist, was es kann und welches Ziel es hat. Der Satz "what" erklärt das Produkt in einem Satz. Der Satz "can" erklärt den Nutzen in einem Satz. Keine Pflichtfelder fehlen.',
+  'Jede Idee nennt, was das Produkt ist (Feld "what", ein Satz) und welchen Nutzen es bringt (Feld "can", ein Satz). Keine Pflichtfelder fehlen.',
   'Tool nur setzen, wenn das Produkt ein interaktiver Rechner oder Check sein kann. Dann gib in "tool" in einem Satz die Eingaben und das Ergebnis an. Sonst leerer String.',
-  'Wenn der Nutzer schon Produkte hat, baue die Treppe so, dass sie zu dessen eigenem Produkt führt (Anker). Die Stufen davor bereiten das Anker-Produkt vor.',
-  'Gib die Antwort nur als JSON im folgenden Format zurück, ohne weiteren Text: {"freebie":{"name":"","what":"","can":"","tool":""},"mini":{"name":"","what":"","can":"","tool":""},"bump":{"name":"","what":"","can":"","tool":""},"upsell":{"name":"","what":"","can":"","tool":""},"texts":{"freebie":"","mini":"","bump":"","upsell":""}}',
-  'Bevor du die Stufen schreibst, arbeite konkret heraus: Nenne dir drei konkrete Aussagen aus der Expertise (wer, was, wie). Jede Stufe muss auf eine dieser Aussagen zurückgehen. Verwende keine allgemeinen Ideen, die auch zu anderen Expertisen passen würden. Jede Formulierung muss genau zu dieser Expertise passen.',
-  'Die "texts" sind je ein Satz pro Stufe, der erklärt, welche Rolle die Stufe in dieser Treppe spielt. Sie müssen zur Expertise passen.'
+  'Bei Endkunden (B2C) gilt: Die eigene Dienstleistung der Expertin ist kein Produkt der Treppe. Schlage keine Shooting-Begleitung, Posing-Anleitung oder Outfit-Beratung als Produkt vor, wenn sie zu nah an der Dienstleistung liegt.'
+];
+
+const RULES_STEP1 = [
+  ...COMMON,
+  'Die Herausforderungen stehen in den Daten unter "Herausforderungen". Wenn keine angegeben sind, leite die Herausforderungen aus der Expertise ab.',
+  'Jede Herausforderung ist ein Ausgangspunkt für ein eigenes Mini-Produkt. Ein Mini-Produkt ist ein No-Brainer: Die Kundin denkt sofort: Wie geil, das muss ich haben. Es löst ein konkretes, drängendes Problem der Kundin in kurzer Zeit und ist der erste Schritt in Richtung des großen Ziels. Nenne Problem und Ergebnis konkret, wenn möglich mit einer Zeitangabe (zum Beispiel "in 25 Minuten").',
+  'Erstelle genau drei Optionen. Jede Option gehört zu einer anderen Herausforderung und enthält nur das Mini-Produkt. Wähle die Herausforderungen, die am besten zur Expertise passen.',
+  'Wenn die Expertin schon Produkte hat, berücksichtige sie. Schlage kein Mini-Produkt vor, das einem bestehenden Produkt zu ähnlich ist.',
+  'Bevor du schreibst, nenne dir drei konkrete Aussagen aus der Expertise (wer, was, wie). Jedes Mini-Produkt muss auf eine dieser Aussagen zurückgehen. Verwende keine allgemeinen Ideen, die auch zu anderen Expertisen passen würden.',
+  'Gib die Antwort nur als JSON im folgenden Format zurück, ohne weiteren Text: {"options":[{"challenge":"","mini":{"name":"","what":"","can":"","tool":""}}]}'
+].join('\n');
+
+const RULES_STEP2 = [
+  ...COMMON,
+  'Das Mini-Produkt ist schon gewählt und steht in den Daten unter "Gewähltes Mini-Produkt". Die Expertin hat außerdem unter "Begründung" beschrieben, warum sie sich dafür entschieden hat. Nutze diese Begründung, um Bump und Upsell passend zu formulieren.',
+  'BUMP (19 Euro): Ein kleiner Zusatz, der das Mini-Produkt schneller oder einfacher umsetzbar macht. Typisch sind Canva-Vorlagen, Tabellen oder Checklisten. Die Kundin muss nicht bei null anfangen, sondern steigt einen Schritt schneller und hochwertiger ein. Der Bump ergänzt das Mini-Produkt, ersetzt es nicht.',
+  'UPSELL (79 Euro): Der nächste logische Schritt nach dem Mini-Produkt. Er betrifft das große Ganze, das die Kundin erreichen will. Er ist ein Tool oder ein Kurs, nie eine Coaching-Session. Er baut auf dem Mini-Produkt auf und wiederholt dessen Thema nicht nur.',
+  'Bump und Upsell müssen genau auf dieses Mini-Produkt abgestimmt sein. Jede Stufe erfüllt ihre eigene Aufgabe. Der Bump macht das Mini-Produkt umsetzbar, der Upsell erreicht das große Ganze.',
+  'FREEBIE (optional): Nur wenn es zur Expertise passt. Es löst ein kleines Problem vor dem Mini-Produkt und führt direkt dorthin. Wenn es nicht sinnvoll ist, gib null zurück.',
+  'Gib die Antwort nur als JSON im folgenden Format zurück, ohne weiteren Text: {"freebie":null,"bump":{"name":"","what":"","can":"","tool":""},"upsell":{"name":"","what":"","can":"","tool":""},"texts":{"freebie":"","mini":"","bump":"","upsell":""}}',
+  'Die "texts" sind je ein kurzer Satz pro Stufe, der erklärt, welche Aufgabe die Stufe in dieser Treppe hat (nicht was das Produkt ist).'
 ].join('\n');
 
 const MODEL = 'claude-sonnet-5-5';
@@ -33,13 +50,22 @@ module.exports = async function handler(req, res){
 
   const b = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}));
   const t = b.type === 'B2C' ? 'B2C' : 'B2B';
-  const data = [
-    'Richtung: ' + (t === 'B2C' ? 'B2C (Endkunden, Brautpaare)' : 'B2B (Fotografen und Coaches)'),
+  const step2 = !!(b.mini && typeof b.mini.name === 'string' && b.mini.name.trim());
+
+  const lines = [
+    'Richtung: ' + (t === 'B2C' ? 'B2C (Endkunden)' : 'B2B (Dienstleister und Experten)'),
     'Nische: ' + String(b.niche || '').slice(0, 300),
     'Zielgruppe: ' + String(b.aud || '').slice(0, 300),
     'Expertise: ' + String(b.exp || '').slice(0, 3000),
+    'Herausforderungen: ' + (String(b.challenges || '').slice(0, 1200) || '(keine Angabe)'),
     'Bereits vorhandene Produkte: ' + (b.hasProducts ? (String(b.products || '').slice(0, 2000) || '(keine Angabe)') : 'keine')
-  ].join('\n');
+  ];
+  if (step2) {
+    lines.push('Gewähltes Mini-Produkt: ' + String(b.mini.name).slice(0, 200) + '. ' + String(b.mini.what || '').slice(0, 400) + ' ' + String(b.mini.can || '').slice(0, 400));
+    lines.push('Begründung der Expertin: ' + (String(b.reason || '').slice(0, 800) || '(keine Angabe)'));
+  }
+  const data = lines.join('\n');
+  const rules = step2 ? RULES_STEP2 : RULES_STEP1;
 
   let upstream;
   try {
@@ -48,9 +74,9 @@ module.exports = async function handler(req, res){
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 4000,
+        max_tokens: 8000,
         messages: [
-          { role: 'user', content: RULES + '\n\nDaten:\n' + data }
+          { role: 'user', content: rules + '\n\nDaten:\n' + data }
         ]
       })
     });
