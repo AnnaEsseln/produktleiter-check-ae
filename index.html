@@ -225,6 +225,7 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
 .checks .mark.ok{background:#eaf0e6;color:#4d6b4a}
 .item.is-suggest{background:#fff;border-color:#cfc6bf}
 .pick-card{cursor:pointer}
+.regprice{display:block;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
 .pick-card.is-sel{border-color:#9b2431;box-shadow:0 0 0 2px rgba(155,36,49,.25)}
 .reason{margin-top:14px;padding-top:14px;border-top:1px solid #e4ddd8;cursor:auto}
 .reason-label{display:block;font-family:var(--sans);font-size:15px;font-weight:600;color:#2a0a10;margin-bottom:8px}
@@ -237,10 +238,10 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
 <div class="wrap">
   <p class="kicker">Produktleiter-Check</p>
   <h1>Deine <em>Produktleiter</em>, Schritt für Schritt erklärt</h1>
-  <p class="lede">Vom kostenlosen Freebie bis zum Upsell. Du bekommst eine Einschätzung jeder Stufe, Ideen und die Prüfung, ob die Kette logisch aufeinander aufbaut.</p>
+  <p class="lede">Vom Mini-Produkt über den Bump bis zum Upsell. Du bekommst passende Ideen zu jeder Stufe und die Prüfung, ob die Treppe logisch aufeinander aufbaut.</p>
   <hr class="rule">
 
-  <nav id="steps" class="steps" aria-label="Schritte"><button type="button" data-st="1" class="on">1. Deine Expertise</button><button type="button" data-st="2">2. Deine Treppe</button><button type="button" data-st="3">3. Prüfung</button></nav>
+  <nav id="steps" class="steps" aria-label="Schritte"><button type="button" data-st="1" class="on">1. Deine Expertise</button><button type="button" data-st="2">2. Mini-Produkt</button><button type="button" data-st="3">3. Produkttreppe</button></nav>
   <div id="form" class="card">
     <h2 class="panel-head">Dein Thema</h2>
     <div class="field">
@@ -320,11 +321,11 @@ Hochzeit nach Plan — 497 €"></textarea>
 /*LOGIC_START*/
 const BANDS = {
   B2C: { label:'Endkunden (B2C)',
-    bump:[9,24], mini:[27,47], upsell:[59,149], haupt:[197,997],
-    sug:{ bump:19, mini:27, upsell:79, haupt:397 } },
+    bump:[9,24], mini:[27,47], upsell:[399,999], haupt:[197,997],
+    sug:{ bump:19, mini:27, upsell:99, haupt:397 } },
   B2B: { label:'Unternehmer und Selbstständige (B2B)',
-    bump:[19,39], mini:[27,47], upsell:[79,149], haupt:[350,2000],
-    sug:{ bump:19, mini:27, upsell:79, haupt:350 } }
+    bump:[19,39], mini:[27,47], upsell:[399,999], haupt:[350,2000],
+    sug:{ bump:19, mini:27, upsell:99, haupt:350 } }
 };
 const ROLE_ORDER = ['bump','mini','upsell','haupt'];
 const ROLE_NAME = { freebie:'Freebie', bump:'Bump', mini:'Mini-Produkt', upsell:'Upsell', haupt:'Hauptprodukt' };
@@ -470,7 +471,7 @@ const STAGE_TEXT = {
   freebie:'Kostenloser Einstieg. Sammelt Kontakte und zeigt schnell einen ersten Erfolg.',
   mini:'Erste Kaufentscheidung mit kleinem Preis. Das Ergebnis wird spürbar schnell erreicht.',
   bump:'Kleine Ergänzung, die direkt beim Kauf des Mini-Produkts angeboten wird. Macht die Umsetzung leichter.',
-  upsell:'Der nächste logische Schritt nach dem Mini-Produkt, meist um 79 €.',
+  upsell:'Der nächste logische Schritt nach dem Mini-Produkt. Regulär ab 399 €, im Angebot für 99 €.',
   haupt:'Die große Transformation. Alles davor soll hier hinführen.'
 };
 
@@ -571,6 +572,7 @@ function analyze(inp){
     if (p.price !== null && p.role !== 'freebie') {
       const [min, max] = band[p.role];
       if (p.price < min) { p.flags.push('Unter dem Preisband (ideal ab ' + min + ' €).'); p.rating = 'low'; }
+      else if (p.price > max && p.role === 'upsell') { p.flags.push('Zu hochpreisig für einen Upsell. Ein Angebot über ' + max + ' € verkaufst du über Webinar oder E-Mail-Marketing, nicht direkt im Anschluss.'); p.rating = 'high'; }
       else if (p.price > max) { p.flags.push('Über dem Preisband (ideal bis ' + max + ' €), Mehrwert prüfen.'); p.rating = 'high'; }
       else p.rating = 'ok';
       log.push('R5 "' + p.name + '" gegen Band ' + min + ' bis ' + max + ' €: ' + (p.rating === 'ok' ? 'im Band' : p.rating === 'low' ? 'zu niedrig' : 'zu hoch'));
@@ -749,7 +751,7 @@ function productCard(p, role){
 function suggestionCard(sg, role, type){
   const alts = sg.alts && sg.alts.length ? '<details class="more"><summary>Weitere Ideen (' + sg.alts.length + ')</summary><ul class="alts">' + sg.alts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' : '';
   const tool = sg.tool ? '<span class="pill new">Interaktiver Rechner</span>' : '';
-  const priceTxt = role === 'freebie' ? 'kostenlos' : eur(sg.price);
+  const priceTxt = role === 'upsell' ? '99 € im Angebot <span class="regprice">regulär ab 399 €</span>' : eur(sg.price);
   return '<article class="item is-suggest">' +
     '<div class="item-top"><span class="tag">' + esc(ROLE_TITLE[role]) + ' · Vorschlag</span><div class="price">' + priceTxt + '</div></div>' +
     '<div class="item-head"><h3>' + esc(sg.name) + '</h3></div>' +
@@ -771,8 +773,8 @@ function render(r, container, heading){
       '<div class="notice ' + (w.level === 'info' ? 'info' : 'warn') + '"><strong>' + esc(w.title) + '</strong><span>' + esc(w.text) + '</span></div>').join('') + '</div>');
   }
 
-  const chainShown = r.type === 'B2C' ? r.chain.filter(c => !/bump|upsell/i.test(c.text)) : r.chain;
-  const stageKeys = ['freebie','mini','bump','upsell'];
+  const chainShown = (r.type === 'B2C' ? r.chain.filter(c => !/bump|upsell/i.test(c.text)) : r.chain).filter(c => !/freebie/i.test(c.text));
+  const stageKeys = ['mini','bump','upsell'];
   const presentN = stageKeys.filter(k => r.roles[k].length || r.suggestions[k]).length;
   const checks = chainShown.map(c => '<li><span class="mark ' + (c.ok ? 'ok' : 'bad') + '">' + (c.ok ? '✓' : '!') + '</span><span>' + esc(c.text) + '</span></li>').join('');
   parts.push('<section class="chain-card"><h2>Aufbau der Kette</h2>' +
@@ -780,7 +782,7 @@ function render(r, container, heading){
     (checks ? '<ul class="checks">' + checks + '</ul>' : '<p class="why">Noch keine Preise oder Produkte, die sich prüfen lassen.</p>') +
     '</section>');
 
-  parts.push('</div><div class="pane" data-pane="2"><h2 class="section-title">Deine Produktleiter</h2><p class="section-sub">Von oben nach unten: vom kostenlosen Einstieg bis zum Upsell. Jede Stufe baut auf der vorherigen auf.</p>');
+  parts.push('</div><div class="pane" data-pane="2"><h2 class="section-title">Deine Produkttreppe</h2><p class="section-sub">Von oben nach unten: Mini-Produkt, Bump und Upsell. Jede Stufe baut auf der vorherigen auf.</p>');
   parts.push('<ol class="ladder">');
 
   // Stufen: Freebie (optional), Mini-Produkt, Bump, Upsell. Kein Hauptprodukt.
@@ -791,16 +793,6 @@ function render(r, container, heading){
     parts.push('<div class="eyebrow">Stufe ' + no + ' · ' + title + '</div><p class="stepdesc">' + esc(desc) + '</p>');
   };
   const close = () => parts.push('</div></li>');
-
-  if (r.roles.freebie.length || r.suggestions.freebie) {
-    open('Freebie', stageTxt(r, 'freebie'));
-    const fv = r.freebieValue;
-    parts.push('<div class="assess"><strong>Wert des Freebies: ' + esc(fv.level) + '.</strong> ' + esc(fv.why) + '</div>');
-    if (r.roleWarn.freebie) parts.push('<p class="stagewarn">' + esc(r.roleWarn.freebie) + '</p>');
-    r.roles.freebie.forEach(p => parts.push(productCard(p, 'freebie')));
-    if (r.suggestions.freebie) parts.push(suggestionCard(r.suggestions.freebie, 'freebie', r.type));
-    close();
-  }
 
   [['mini','Mini-Produkt'],['bump','Bump'],['upsell','Upsell']].forEach(([k, title]) => {
     open(title, stageTxt(r, k));
@@ -818,7 +810,7 @@ function render(r, container, heading){
   if (r.warn.length) txt.push('WARNUNGEN\n' + r.warn.map(w => '- ' + w.title + ': ' + w.text).join('\n'));
   txt.push('ZIELGRUPPEN-TYP: ' + r.type);
   txt.push('FREEBIE-WERT: ' + r.freebieValue.level + '. ' + r.freebieValue.why);
-  ['freebie','mini','bump','upsell'].forEach(k => {
+  ['mini','bump','upsell'].forEach(k => {
     const items = r.roles[k].map(p => '- ' + p.name + ' (' + (p.price === null ? 'Preis fehlt' : eur(p.price)) + ') [Vorhanden] ' + p.flags.join(' '))
       .concat(r.suggestions[k] ? ['- ' + r.suggestions[k].name + ' (' + eur(r.suggestions[k].price) + ')'] : []);
     txt.push(ROLE_TITLE[k].toUpperCase() + '\n' + items.join('\n'));
@@ -881,13 +873,15 @@ function applyAi(r, ai, t){
 function setStep(n){
   $('form').classList.toggle('hidden', n !== 1);
   $('result').classList.toggle('hidden', n === 1);
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== String(n)));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', n !== 3));
   document.querySelectorAll('#steps button').forEach(b => { const on = b.dataset.st === String(n); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
 }
 document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => {
   const n = Number(b.dataset.st);
-  if (n > 1 && !lastText) return;
-  setStep(n);
+  if (n === 1) { setStep(1); return; }
+  if (!picked) return;
+  if (n === 2) { picked.sel = null; renderOptions(); return; }
+  if (n === 3 && lastText) setStep(3);
 }));
 
 let picked = null;
@@ -900,7 +894,7 @@ function renderOptions(){
       const open = picked.sel === i;
       return '<article class="item is-opt pick-card' + (open ? ' is-sel' : '') + '" data-i="' + i + '">' +
         (o.challenge ? '<p class="why">Herausforderung: ' + esc(o.challenge) + '</p>' : '') +
-        '<div class="item-head"><h3>' + esc(o.mini.name) + '</h3></div>' +
+        '<div class="item-head"><h3>' + esc(o.mini.name) + '</h3>' + (o.mini.format ? '<span class="pill new">' + esc(o.mini.format) + '</span>' : '') + '</div>' +
         '<p class="buywhy">' + esc(o.mini.what || '') + '</p>' +
         (o.mini.can ? '<p class="buywhy">' + esc(o.mini.can) + '</p>' : '') +
         (open ? '<div class="reason"><label class="reason-label" for="reason">Warum hast du dich für dieses Mini-Produkt entschieden? <span class="opt">optional</span></label>' +
@@ -924,7 +918,7 @@ function renderOptions(){
 async function goNext(){
   const o = picked.options[picked.sel];
   $('err').textContent = '';
-  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Bump und Upsell werden zu deinem Mini-Produkt erstellt …</p>';
+  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0;background:#fff;color:#2a0a10">Deine Produkttreppe wird für dich entwickelt …</p>';
   const ai2 = await aiSuggest(picked.inp, picked.t, { mini: o.mini, reason: picked.reason || '' });
   if (!ai2 || !validStep2(ai2)) {
     renderOptions();
@@ -940,7 +934,7 @@ async function goNext(){
   $('out').appendChild(box);
   lastText = '';
   render(r, box, '');
-  setStep(2);
+  setStep(3);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -955,7 +949,7 @@ $('go').addEventListener('click', async () => {
   if (check.error) { $('err').textContent = check.error; return; }
   $('form').classList.add('hidden');
   $('result').classList.remove('hidden');
-  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Die Treppen werden aus deiner Expertise erstellt …</p>';
+  $('out').innerHTML = '<p class="note" style="text-align:center;padding:40px 0;background:#fff;color:#2a0a10">Deine Produkttreppe wird für dich entwickelt …</p>';
   $('chipText').textContent = 'Richtung: ' + BANDS[t].label;
   const ai = await aiSuggest(inp, t);
   if (!ai || !validAi(ai)) {
