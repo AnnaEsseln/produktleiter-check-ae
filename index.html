@@ -225,6 +225,9 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
 .checks .mark.ok{background:#eaf0e6;color:#4d6b4a}
 .item.is-suggest{background:#fff;border-color:#cfc6bf}
 .pick-card{cursor:pointer}
+#result,#out,#out > section,.pane,.notices,.chain-card,.ladder{width:100%;max-width:100%;display:block}
+.notices{display:grid}
+.notice{width:100%}
 .regprice{display:block;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
 .pick-card.is-sel{border-color:#9b2431;box-shadow:0 0 0 2px rgba(155,36,49,.25)}
 .reason{margin-top:14px;padding-top:14px;border-top:1px solid #e4ddd8;cursor:auto}
@@ -614,10 +617,6 @@ function analyze(inp){
       const pick = pickIdeas(type, r, { niche, aud, exp, anchor, productNames: products.map(p => p.name).join(' ') });
       if (pick.text) ladderText = pick.text;
       if (pick.name === null) {
-        if (!b2cNoted) {
-          warn.push({ level:'info', title:'Noch keine Produkte für Endkunden', text:'Deine Expertise liegt für Endkunden sehr nah an deinem Shooting. Deshalb schlage ich keine Produkte vor, die nur ums Fotografieren kreisen. Beschreibe, was du deinen Kunden außerhalb des Shootings beibringen oder erleichtern kannst. Dann entwickle ich daraus eine Treppe.' });
-          b2cNoted = true;
-        }
         log.push('R19 ' + ROLE_NAME[r] + ': Bei Endkunden kein Produkt vorgeschlagen, weil es zu nah am Hauptprodukt (Shooting) liegt.');
         return;
       }
