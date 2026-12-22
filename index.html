@@ -247,8 +247,8 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
     <div class="field">
       <div class="field-head"><span class="num">1</span><label>Für wen sind die Produkte?</label></div>
       <div class="seg" role="group" aria-label="Richtung">
-        <button data-dir="B2C" class="on" type="button" aria-pressed="true">Brautpaare (B2C)</button>
-        <button data-dir="B2B" type="button" aria-pressed="false">Fotografen (B2B)</button>
+        <button data-dir="B2C" class="on" type="button" aria-pressed="true">Endkunden (B2C)</button>
+        <button data-dir="B2B" type="button" aria-pressed="false">Dienstleister und Experten (B2B)</button>
       </div>
     </div>
 
@@ -259,7 +259,7 @@ input::placeholder,textarea::placeholder{color:#9a8f86!important}
 
     <div class="field">
       <div class="field-head"><span class="num">3</span><label for="audience">Deine Zielgruppe</label></div>
-      <input type="text" id="audience" placeholder="z.B. Brautpaare, Coaches, Hundebesitzer mit Welpen">
+      <input type="text" id="audience" placeholder="z.B. Brautpaare, Familien, Coaches, Hundebesitzer mit Welpen">
       <p class="hint">Beschreibe, wen du erreichst. Welche Preise gelten, legst du oben fest.</p>
     </div>
 
@@ -875,7 +875,7 @@ document.querySelectorAll('#steps button').forEach(b => b.addEventListener('clic
 $('go').addEventListener('click', async () => {
   $('err').textContent = '';
   const inp = {
-    niche: $('expertise').value.slice(0, 80), aud: $('challenges').value.trim() || (direction === 'B2B' ? 'Fotografen und Coaches' : 'Brautpaare'), exp: $('expertise').value,
+    niche: $('expertise').value.slice(0, 80), aud: $('challenges').value.trim() || (direction === 'B2B' ? 'Dienstleister und Experten' : 'Endkunden'), exp: $('expertise').value,
     hasProducts: mode === 'yes', products: $('products').value
   };
   const dirs = [direction];
@@ -901,7 +901,7 @@ $('go').addEventListener('click', async () => {
   results.forEach(({ t, r }) => {
     const box = document.createElement('section');
     $('out').appendChild(box);
-    render(r, box, dirs.length > 1 ? (t === 'B2C' ? 'Für Brautpaare (B2C)' : 'Für Fotografen (B2B)') : '');
+    render(r, box, dirs.length > 1 ? (t === 'B2C' ? 'Für Endkunden (B2C)' : 'Für Dienstleister und Experten (B2B)') : '');
   });
   setStep(2);
   window.scrollTo({ top: 0, behavior: 'smooth' });
